@@ -1,20 +1,25 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, FontesMarca, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'heading' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'heading' | 'subtitle' | 'eyebrow' | 'small' | 'smallBold' | 'code';
   themeColor?: ThemeColor;
 };
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
-
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  const corPadrao = type === 'eyebrow' ? 'textSecondary' : 'text';
+  return <Text style={[{ color: theme[themeColor ?? corPadrao] }, styles[type], style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
+  default: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: 500,
+  },
   small: {
     fontSize: 14,
     lineHeight: 20,
@@ -25,34 +30,31 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: 700,
   },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
+  /** Rótulo pequeno em caixa alta, acima de números e seções. */
+  eyebrow: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: 700,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   heading: {
-    fontSize: 20,
+    fontFamily: FontesMarca.bold,
+    fontSize: 24,
     lineHeight: 28,
-    fontWeight: 600,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
+    fontFamily: FontesMarca.bold,
+    fontSize: 36,
+    lineHeight: 40,
   },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
+  title: {
+    fontFamily: FontesMarca.extra,
+    fontSize: 44,
+    lineHeight: 46,
+    textTransform: 'uppercase',
   },
   code: {
     fontFamily: Fonts.mono,

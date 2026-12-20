@@ -1,20 +1,52 @@
+import {
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+  BarlowCondensed_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/barlow-condensed';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import AppTabs from '@/components/app-tabs';
 import { Colors } from '@/constants/theme';
 import { queryClient } from '@/lib/query-client';
 
-const temaClaro = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: Colors.light.primary } };
-const temaEscuro = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: Colors.dark.primary } };
+SplashScreen.preventAutoHideAsync();
+
+const temaTitans = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: Colors.dark.primary,
+    background: Colors.dark.background,
+    card: Colors.dark.background,
+    text: Colors.dark.text,
+    border: Colors.dark.border,
+  },
+};
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontesProntas, erroFontes] = useFonts({
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
+    BarlowCondensed_800ExtraBold,
+  });
+  const pronto = fontesProntas || !!erroFontes;
+
+  useEffect(() => {
+    if (pronto) SplashScreen.hideAsync();
+  }, [pronto]);
+
+  if (!pronto) return null;
+
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={colorScheme === 'dark' ? temaEscuro : temaClaro}>
-        <AppTabs />
+      <ThemeProvider value={temaTitans}>
+        <StatusBar style="light" />
+        {/* Dois "apps" no protótipo: o do Kru (grupo (kru)) e a prévia do aluno (/aluno). */}
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
       </ThemeProvider>
     </QueryClientProvider>
   );

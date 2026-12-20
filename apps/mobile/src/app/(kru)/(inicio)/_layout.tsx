@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
 
+import { Logo } from '@/components/logo';
+import { opcoesStack } from '@/constants/navegacao';
+
 export default function InicioLayout() {
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: 'Titans Combat', headerLargeTitle: true }} />
+    <Stack screenOptions={opcoesStack}>
+      <Stack.Screen name="index" options={{ title: 'Início', headerTitle: () => <Logo tamanho={0.55} /> }} />
     </Stack>
   );
 }

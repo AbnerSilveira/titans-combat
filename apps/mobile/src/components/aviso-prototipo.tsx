@@ -1,19 +1,26 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+type AvisoPrototipoProps = {
+  /** "previa" = tela inteira de uma fase futura. */
+  tipo?: 'prototipo' | 'previa';
+};
+
 /** Lembrete visível de que nada aqui é salvo de verdade ainda. */
-export function AvisoPrototipo() {
+export function AvisoPrototipo({ tipo = 'prototipo' }: AvisoPrototipoProps) {
   const theme = useTheme();
+  const cor = tipo === 'previa' ? theme.primary : theme.warning;
   return (
-    <ThemedView style={[styles.aviso, { borderColor: theme.warning }]}>
-      <ThemedText type="small" themeColor="warning">
-        Protótipo: os dados são de exemplo e voltam ao início quando o app fecha.
+    <View style={[styles.aviso, { borderColor: cor }]}>
+      <ThemedText type="small" style={{ color: cor }}>
+        {tipo === 'previa'
+          ? 'Prévia de uma próxima fase: ainda não entra agora. Os dados são de exemplo.'
+          : 'Protótipo: os dados são de exemplo e voltam ao início quando o app fecha.'}
       </ThemedText>
-    </ThemedView>
+    </View>
   );
 }
 

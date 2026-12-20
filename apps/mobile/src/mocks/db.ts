@@ -2,11 +2,13 @@
  * Banco de mentira do PROTÓTIPO. Vive só na memória: fechou o app, voltou ao estado inicial.
  * Quando a API existir, os services passam a chamar a API e este arquivo sai.
  */
-import type { Aluno, Aula, Mensalidade, Plano, SituacaoAluno } from '@titans/shared';
+import type { Aluno, Aula, Aviso, Checkin, Graduacao, GraduacaoAluno, Mensalidade, Plano, SituacaoAluno } from '@titans/shared';
 
-import { competenciaAtual, hojeIso, somarMeses } from '@/lib/datas';
+import { competenciaAtual, diaSemanaDe, hojeIso, somarDias, somarMeses } from '@/lib/datas';
 
 export const ACADEMIA_ID = 'titans-combat';
+/** Aluna usada na prévia da visão do aluno. */
+export const ALUNA_PREVIA_ID = 'aluno-1';
 
 let sequencia = 1000;
 export function gerarId(prefixo: string): string {
@@ -111,9 +113,114 @@ const aulas: Aula[] = grade.flatMap(([dias, inicio, fim]) =>
   })),
 );
 
+// ---------------------------------------------------------------------------
+// PRÉVIA DA FASE 2: graduação, check-ins e avisos
+// ---------------------------------------------------------------------------
+
+/** Gerador de números "aleatórios" sempre iguais (mulberry32), pra o protótipo não mudar a cada abertura. */
+function aleatorio(semente: number) {
+  let s = semente;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Sequência de EXEMPLO. A real (cores, nomes, regras) vem do Kru. */
+const graduacoes: Graduacao[] = [
+  { nome: 'Branco', cor: '#F5F5F5', treinosMinimos: 0 },
+  { nome: 'Amarelo', cor: '#FACC15', treinosMinimos: 24 },
+  { nome: 'Laranja', cor: '#F97316', treinosMinimos: 30 },
+  { nome: 'Verde', cor: '#22C55E', treinosMinimos: 36 },
+  { nome: 'Azul', cor: '#3B82F6', treinosMinimos: 40 },
+  { nome: 'Marrom', cor: '#92400E', treinosMinimos: 48 },
+  { nome: 'Preto', cor: '#18181B', treinosMinimos: 60 },
+].map((g, ordem) => ({ ...g, id: `grad-${ordem}`, academiaId: ACADEMIA_ID, ordem }));
+
+const ativos = alunos.filter((a) => a.situacao === 'ativo');
+
+function gerarGraduacoes(): GraduacaoAluno[] {
+  const sorteio = aleatorio(42);
+  const hoje = hojeIso();
+  return ativos.flatMap((aluno, i) => {
+    // Ana (aluna da prévia do app) tem uma história fixa; os outros, sorteada.
+    const nivel = aluno.id === 'aluno-1' ? 1 : Math.floor(sorteio() * 4);
+    // Ana se graduou há 45 dias (fica a 1 treino do próximo exame); os outros, entre 2 e 5 meses atrás.
+    const ultimaHaDias = aluno.id === 'aluno-1' ? 45 : 60 + Math.floor(sorteio() * 90);
+    return Array.from({ length: nivel + 1 }, (_, n) => ({
+      id: `gradaluno-${i}-${n}`,
+      alunoId: aluno.id,
+      graduacaoId: `grad-${n}`,
+      // Cada graduação ~5 meses depois da anterior.
+      data: somarDias(hoje, -((nivel - n) * 150 + ultimaHaDias)),
+    }));
+  });
+}
+
+/** Quem "sumiu" (sem treinar há 2+ semanas), pra prévia do painel de frequência. */
+const SUMIDOS = new Set(['aluno-2', 'aluno-8']);
+
+function gerarCheckins(): Checkin[] {
+  const sorteio = aleatorio(7);
+  const hoje = hojeIso();
+  const lista: Checkin[] = [];
+  const assiduidade = new Map(ativos.map((a) => [a.id, a.id === 'aluno-1' ? 0.75 : 0.3 + sorteio() * 0.4]));
+
+  for (let diasAtras = 1; diasAtras <= 150; diasAtras++) {
+    const data = somarDias(hoje, -diasAtras);
+    const aulasDoDia = aulas.filter((a) => a.diaSemana === diaSemanaDe(data));
+    if (aulasDoDia.length === 0) continue;
+    for (const aluno of ativos) {
+      if (SUMIDOS.has(aluno.id) && diasAtras < 16) continue;
+      // Ana treina há 2 meses e nunca foi num sábado: deixa conquistas bloqueadas pra prévia mostrar.
+      if (aluno.id === 'aluno-1' && (diasAtras > 60 || diaSemanaDe(data) === 6)) continue;
+      if (sorteio() > (assiduidade.get(aluno.id) ?? 0)) continue;
+      const aula = aulasDoDia[Math.floor(sorteio() * aulasDoDia.length)];
+      lista.push({ id: gerarId('checkin'), academiaId: ACADEMIA_ID, alunoId: aluno.id, data, aulaId: aula.id });
+    }
+  }
+  return lista;
+}
+
+const avisos: Aviso[] = [
+  {
+    id: 'aviso-1',
+    academiaId: ACADEMIA_ID,
+    titulo: 'Horário de fim de ano',
+    mensagem: 'Entre o Natal e o Ano-Novo a grade muda. Confira aqui no app antes de sair de casa.',
+    autor: 'Kru Washington',
+    criadoEm: `${somarDias(hojeIso(), -1)}T12:00:00.000Z`,
+    fixado: true,
+  },
+  {
+    id: 'aviso-2',
+    academiaId: ACADEMIA_ID,
+    titulo: 'Exame de graduação',
+    mensagem: 'Quem estiver apto vai receber a confirmação pelo app. Treino focado em técnica nas duas semanas antes.',
+    autor: 'Kru Washington',
+    criadoEm: `${somarDias(hojeIso(), -4)}T12:00:00.000Z`,
+    fixado: false,
+  },
+  {
+    id: 'aviso-3',
+    academiaId: ACADEMIA_ID,
+    titulo: 'Chegou material na loja',
+    mensagem: 'Bandagens, protetor bucal e camisas da equipe. Fala com a recepção.',
+    autor: 'Recepção',
+    criadoEm: `${somarDias(hojeIso(), -9)}T12:00:00.000Z`,
+    fixado: false,
+  },
+];
+
 export const db = {
   planos,
   alunos,
   mensalidades: gerarMensalidadesIniciais(),
   aulas,
+  graduacoes,
+  graduacoesAlunos: gerarGraduacoes(),
+  checkins: gerarCheckins(),
+  avisos,
 };
