@@ -81,17 +81,35 @@ function gerarMensalidadesIniciais(): Mensalidade[] {
     });
 }
 
-const aulas: Aula[] = [
-  ...[1, 3, 5].flatMap((dia) => [
-    { id: `aula-${dia}-07`, academiaId: ACADEMIA_ID, diaSemana: dia, inicio: '07:00', fim: '08:00', modalidade: 'Muay Thai', professor: 'Kru' },
-    { id: `aula-${dia}-19`, academiaId: ACADEMIA_ID, diaSemana: dia, inicio: '19:00', fim: '20:30', modalidade: 'Muay Thai', professor: 'Kru', publico: 'Adulto' },
-  ]),
-  ...[2, 4].flatMap((dia) => [
-    { id: `aula-${dia}-18`, academiaId: ACADEMIA_ID, diaSemana: dia, inicio: '18:00', fim: '19:00', modalidade: 'Muay Thai', professor: 'João', publico: 'Kids' },
-    { id: `aula-${dia}-20`, academiaId: ACADEMIA_ID, diaSemana: dia, inicio: '20:00', fim: '21:30', modalidade: 'Muay Thai', professor: 'João', publico: 'Adulto' },
-  ]),
-  { id: 'aula-6-10', academiaId: ACADEMIA_ID, diaSemana: 6, inicio: '10:00', fim: '12:00', modalidade: 'Treino livre', professor: 'Kru' },
+/** Grade real do Muay Thai da unidade Laranjeiras (cartaz de 20/12/2026). Turmas ainda não informadas. */
+const PROFESSOR = 'Kru Washington';
+
+const grade: [dias: number[], inicio: string, fim: string][] = [
+  [[1, 3, 5], '06:00', '07:00'],
+  [[1, 3, 5], '07:00', '08:00'],
+  [[1, 3, 5], '08:00', '09:00'],
+  [[1, 3, 5], '19:00', '20:00'],
+  [[1, 3], '16:30', '17:30'],
+  [[1, 3], '20:00', '21:00'],
+  [[1, 3], '21:00', '22:00'],
+  [[2, 4], '10:00', '11:00'],
+  [[2, 4], '18:00', '19:00'],
+  [[2, 4], '21:00', '22:00'],
+  [[2, 4, 5], '15:00', '16:00'],
+  [[6], '07:00', '08:30'],
 ];
+
+const aulas: Aula[] = grade.flatMap(([dias, inicio, fim]) =>
+  dias.map((diaSemana) => ({
+    id: `aula-${diaSemana}-${inicio.replace(':', '')}`,
+    academiaId: ACADEMIA_ID,
+    diaSemana,
+    inicio,
+    fim,
+    modalidade: 'Muay Thai',
+    professor: PROFESSOR,
+  })),
+);
 
 export const db = {
   planos,
