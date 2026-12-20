@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { queryClient } from '@/lib/query-client';
+import { SessaoProvider } from '@/modules/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,11 +44,13 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={temaTitans}>
-        <StatusBar style="light" />
-        {/* Dois "apps" no protótipo: o do Kru (grupo (kru)) e a prévia do aluno (/aluno). */}
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-      </ThemeProvider>
+      <SessaoProvider>
+        <ThemeProvider value={temaTitans}>
+          <StatusBar style="light" />
+          {/* Login em (auth); depois dele, o app do Kru (grupo (kru)) ou o do aluno (/aluno). */}
+          <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+        </ThemeProvider>
+      </SessaoProvider>
     </QueryClientProvider>
   );
 }

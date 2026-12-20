@@ -7,7 +7,7 @@ import type { Aluno, Aula, Aviso, Checkin, Graduacao, GraduacaoAluno, Mensalidad
 import { competenciaAtual, diaSemanaDe, hojeIso, somarDias, somarMeses } from '@/lib/datas';
 
 export const ACADEMIA_ID = 'titans-combat';
-/** Aluna usada na prévia da visão do aluno. */
+/** Aluna do atalho "Entrar como aluno" na tela de login do protótipo. */
 export const ALUNA_PREVIA_ID = 'aluno-1';
 
 let sequencia = 1000;
@@ -61,6 +61,9 @@ const alunos: Aluno[] = sementes.map(([nome, telefone, planoId, diaVencimento, s
   situacao,
   criadoEm: '2026-01-10T12:00:00.000Z',
 }));
+// E-mails de demonstração pra tela de login do protótipo.
+alunos[0].email = 'ana@exemplo.com';
+alunos[12].email = 'natalia@exemplo.com';
 
 /** Mais alunos de exemplo, pra os gráficos terem volume. Nomes inventados. */
 const EXTRAS = [

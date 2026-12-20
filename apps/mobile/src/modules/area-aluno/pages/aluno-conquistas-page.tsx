@@ -8,7 +8,7 @@ import { Tela } from '@/components/tela';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { ALUNA_PREVIA_ID } from '@/mocks/db';
+import { useAlunoLogadoId } from '@/modules/auth';
 import { useFrequenciaAluno } from '@/modules/frequencia';
 import { Prajied, ProgressoGraduacao, useGraduacaoAluno } from '@/modules/graduacao';
 
@@ -16,8 +16,9 @@ import { calcularConquistas } from '../utils/conquistas';
 
 export function AlunoConquistasPage() {
   const theme = useTheme();
-  const graduacao = useGraduacaoAluno(ALUNA_PREVIA_ID);
-  const frequencia = useFrequenciaAluno(ALUNA_PREVIA_ID);
+  const alunoId = useAlunoLogadoId();
+  const graduacao = useGraduacaoAluno(alunoId);
+  const frequencia = useFrequenciaAluno(alunoId);
 
   if (!graduacao.data || !frequencia.data) return <Carregando />;
 

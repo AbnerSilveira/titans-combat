@@ -8,7 +8,8 @@ import type { SituacaoGraduacao } from '../services/graduacao-service';
 
 export function ProgressoGraduacao({ situacao }: { situacao: SituacaoGraduacao }) {
   const theme = useTheme();
-  const { proxima, treinos, apto } = situacao;
+  const { atual, proxima, treinos, apto } = situacao;
+  if (!atual) return <ThemedText type="small" themeColor="textSecondary">Ainda sem graduação registrada.</ThemedText>;
   if (!proxima) return <ThemedText type="small">Graduação máxima. Respeito.</ThemedText>;
 
   const progresso = proxima.treinosMinimos ? Math.min(1, treinos / proxima.treinosMinimos) : 1;

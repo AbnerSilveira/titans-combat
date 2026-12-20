@@ -27,7 +27,7 @@ function situacaoDo(alunoId: string): SituacaoGraduacao {
     desde: ultima?.data ?? null,
     proxima,
     treinos,
-    apto: !!proxima && treinos >= proxima.treinosMinimos,
+    apto: !!atual && !!proxima && treinos >= proxima.treinosMinimos,
     historico,
   };
 }

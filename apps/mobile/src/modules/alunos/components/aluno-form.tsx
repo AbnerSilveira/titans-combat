@@ -18,9 +18,19 @@ type AlunoFormProps = {
   onEnviar: (dados: NovoAluno) => void;
   enviando: boolean;
   erroEnvio?: string;
+  /** Texto do botão (cadastro pelo CT x pedido do próprio aluno). */
+  tituloBotao?: string;
+  /** No pedido do próprio aluno o e-mail vira obrigatório (é o login dele). */
+  emailObrigatorio?: boolean;
 };
 
-export function AlunoForm({ onEnviar, enviando, erroEnvio }: AlunoFormProps) {
+export function AlunoForm({
+  onEnviar,
+  enviando,
+  erroEnvio,
+  tituloBotao = 'Cadastrar aluno',
+  emailObrigatorio = false,
+}: AlunoFormProps) {
   const { data: planos = [] } = usePlanos();
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -37,9 +47,10 @@ export function AlunoForm({ onEnviar, enviando, erroEnvio }: AlunoFormProps) {
       planoId,
       diaVencimento,
     });
-    if (!resultado.success) {
-      const novosErros: Erros = {};
-      for (const issue of resultado.error.issues) {
+    const semEmail = emailObrigatorio && !email.trim();
+    if (!resultado.success || semEmail) {
+      const novosErros: Erros = semEmail ? { email: 'Informe o e-mail: ele vai ser o seu login' } : {};
+      for (const issue of resultado.error?.issues ?? []) {
         const campo = issue.path[0] as keyof NovoAluno;
         novosErros[campo] ??= campo === 'planoId' ? 'Escolha um plano' : issue.message;
       }
@@ -70,7 +81,7 @@ export function AlunoForm({ onEnviar, enviando, erroEnvio }: AlunoFormProps) {
         erro={erros.telefone}
       />
       <CampoTexto
-        rotulo="E-mail (opcional)"
+        rotulo={emailObrigatorio ? 'E-mail' : 'E-mail (opcional)'}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -93,7 +104,7 @@ export function AlunoForm({ onEnviar, enviando, erroEnvio }: AlunoFormProps) {
         erro={erros.diaVencimento}
       />
       {erroEnvio && <ThemedText themeColor="danger">{erroEnvio}</ThemedText>}
-      <Botao titulo="Cadastrar aluno" onPress={enviar} carregando={enviando} />
+      <Botao titulo={tituloBotao} onPress={enviar} carregando={enviando} />
     </View>
   );
 }

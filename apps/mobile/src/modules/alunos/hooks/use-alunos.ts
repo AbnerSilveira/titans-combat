@@ -42,3 +42,11 @@ export function useAprovarAluno() {
     onSuccess: invalidar,
   });
 }
+
+export function useSolicitarCadastro() {
+  const invalidar = useInvalidarTudo();
+  return useMutation({
+    mutationFn: (dados: NovoAluno) => alunosService.solicitarCadastro(dados),
+    onSuccess: invalidar,
+  });
+}

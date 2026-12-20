@@ -1,5 +1,4 @@
 import { NOMES_DIAS, formatarCompetencia, formatarDiaMes } from '@titans/shared';
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { AvisoPrototipo } from '@/components/aviso-prototipo';
@@ -10,8 +9,8 @@ import { Carregando } from '@/components/estado-tela';
 import { Tela } from '@/components/tela';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { ALUNA_PREVIA_ID } from '@/mocks/db';
 import { useAluno } from '@/modules/alunos';
+import { useAlunoLogadoId } from '@/modules/auth';
 import { CalendarioTreinos, useFazerCheckin, useFrequenciaAluno } from '@/modules/frequencia';
 import { useGraduacaoAluno } from '@/modules/graduacao';
 import { useHorarios } from '@/modules/horarios';
@@ -22,7 +21,7 @@ import { Carteirinha } from '../components/carteirinha';
 import { proximaAula } from '../utils/proxima-aula';
 
 export function AlunoInicioPage() {
-  const id = ALUNA_PREVIA_ID;
+  const id = useAlunoLogadoId();
   const aluno = useAluno(id);
   const { data: planos = [] } = usePlanos();
   const graduacao = useGraduacaoAluno(id);
@@ -40,7 +39,6 @@ export function AlunoInicioPage() {
   return (
     <Tela>
       <AvisoPrototipo tipo="previa" />
-      <Botao titulo="‹ Voltar pra visão do Kru" variante="secundario" compacto onPress={() => router.replace('/')} />
 
       <Carteirinha
         aluno={aluno.data}

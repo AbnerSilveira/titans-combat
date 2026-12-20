@@ -3,7 +3,6 @@ import { Link, router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AvisoPrototipo } from '@/components/aviso-prototipo';
-import { Botao } from '@/components/botao';
 import { Card } from '@/components/card';
 import { TituloPrevia } from '@/components/em-breve';
 import { Carregando, Erro, Vazio } from '@/components/estado-tela';
@@ -27,7 +26,6 @@ export function PainelPage() {
   return (
     <Tela onRefresh={refetch} refreshing={isRefetching}>
       <AvisoPrototipo />
-      <Botao titulo="Ver o app como aluno ›" variante="secundario" compacto onPress={() => router.replace('/aluno')} />
 
       {isPending && <Carregando />}
       {isError && <Erro onTentarDeNovo={refetch} />}
