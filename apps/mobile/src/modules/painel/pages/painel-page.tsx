@@ -14,10 +14,13 @@ import { GraficoFrequencia, useResumoFrequencia } from '@/modules/frequencia';
 import { Prajied, useAptosAoExame } from '@/modules/graduacao';
 import { AulaItem } from '@/modules/horarios';
 
-import { usePainel } from '../hooks/use-painel';
+import { GraficoAlunos } from '../components/grafico-alunos';
+import { GraficoReceita } from '../components/grafico-receita';
+import { useHistoricoPainel, usePainel } from '../hooks/use-painel';
 
 export function PainelPage() {
   const { data, isPending, isError, refetch, isRefetching } = usePainel();
+  const historico = useHistoricoPainel();
   const frequencia = useResumoFrequencia();
   const aptos = useAptosAoExame();
 
@@ -54,6 +57,20 @@ export function PainelPage() {
               </ThemedText>
             </Card>
           </Pressable>
+
+          {historico.data && (
+            <>
+              <ThemedText type="heading">Últimos 6 meses</ThemedText>
+              <Card>
+                <ThemedText type="eyebrow">Mensalidades</ThemedText>
+                <GraficoReceita meses={historico.data.receita} />
+              </Card>
+              <Card>
+                <ThemedText type="eyebrow">Alunos pagantes · entraram / saíram</ThemedText>
+                <GraficoAlunos meses={historico.data.alunos} />
+              </Card>
+            </>
+          )}
 
           <ThemedText type="heading">Aulas de hoje</ThemedText>
           {data.aulasHoje.length === 0 ? (

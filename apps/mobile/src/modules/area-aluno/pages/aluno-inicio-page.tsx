@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { ALUNA_PREVIA_ID } from '@/mocks/db';
 import { useAluno } from '@/modules/alunos';
-import { useFazerCheckin, useFrequenciaAluno } from '@/modules/frequencia';
+import { CalendarioTreinos, useFazerCheckin, useFrequenciaAluno } from '@/modules/frequencia';
 import { useGraduacaoAluno } from '@/modules/graduacao';
 import { useHorarios } from '@/modules/horarios';
 import { useMensalidadesDoAluno } from '@/modules/mensalidades';
@@ -92,6 +92,13 @@ export function AlunoInicioPage() {
           </ThemedText>
         </Card>
       </View>
+
+      {freq && (
+        <Card>
+          <ThemedText type="eyebrow">Seus treinos</ThemedText>
+          <CalendarioTreinos checkins={freq.checkins} />
+        </Card>
+      )}
 
       {proxima && (
         <Card>

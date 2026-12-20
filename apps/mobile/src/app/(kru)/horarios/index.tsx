@@ -1,3 +1,5 @@
 import { HorariosPage } from '@/modules/horarios';
 
-export default HorariosPage;
+export default function HorariosKru() {
+  return <HorariosPage mostrarLotacao />;
+}

@@ -16,6 +16,17 @@ export function gerarId(prefixo: string): string {
   return `${prefixo}-${sequencia}`;
 }
 
+/** Gerador de números "aleatórios" sempre iguais (mulberry32), pra o protótipo não mudar a cada abertura. */
+function aleatorio(semente: number) {
+  let s = semente;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 const planos: Plano[] = [
   { id: 'plano-2x', academiaId: ACADEMIA_ID, nome: '2x por semana', valorCentavos: 12000, aulasPorSemana: 2 },
   { id: 'plano-3x', academiaId: ACADEMIA_ID, nome: '3x por semana', valorCentavos: 15000, aulasPorSemana: 3 },
@@ -51,6 +62,50 @@ const alunos: Aluno[] = sementes.map(([nome, telefone, planoId, diaVencimento, s
   criadoEm: '2026-01-10T12:00:00.000Z',
 }));
 
+/** Mais alunos de exemplo, pra os gráficos terem volume. Nomes inventados. */
+const EXTRAS = [
+  'Rafael Moura', 'Juliana Freitas', 'Lucas Barcelos', 'Camila Pires', 'Thiago Rezende', 'Patrícia Lopes',
+  'Vinícius Sales', 'Fernanda Dias', 'Gustavo Pimenta', 'Aline Cardozo', 'Rodrigo Neves', 'Bianca Torres',
+  'Leonardo Vidal', 'Mariana Assis', 'Caio Bittencourt', 'Letícia Gomes', 'André Falcão', 'Sabrina Melo',
+  'Paulo Coutinho', 'Renata Queiroz', 'Marcelo Antunes', 'Yasmin Ferraz',
+];
+const PLANOS_IDS = ['plano-2x', 'plano-3x', 'plano-livre'];
+const DIAS_VENC = [5, 10, 15, 20, 25];
+
+/**
+ * Mês (em meses atrás) em que cada aluno entrou e, se saiu, em que mês saiu.
+ * Só existe no mock: na API isso sai do histórico de matrícula.
+ */
+export const entradaHaMeses = new Map<string, number>();
+const saidaHaMeses = new Map<string, number>();
+
+alunos.forEach((a, i) => entradaHaMeses.set(a.id, a.situacao === 'pendente' ? 0 : 3 + (i % 4)));
+saidaHaMeses.set('aluno-11', 2);
+
+EXTRAS.forEach((nome, i) => {
+  const id = `aluno-${sementes.length + i + 1}`;
+  // Entradas espalhadas nos últimos 6 meses; alguns saíram no caminho.
+  const entrada = i % 7;
+  const saiu = i % 6 === 5;
+  alunos.push({
+    id,
+    academiaId: ACADEMIA_ID,
+    nome,
+    telefone: `119876501${String(i).padStart(2, '0')}`,
+    planoId: PLANOS_IDS[i % 3],
+    diaVencimento: DIAS_VENC[i % 5],
+    situacao: saiu ? 'inativo' : 'ativo',
+    criadoEm: '2026-01-10T12:00:00.000Z',
+  });
+  entradaHaMeses.set(id, entrada);
+  if (saiu) saidaHaMeses.set(id, Math.max(0, entrada - 2));
+});
+
+for (const a of alunos) {
+  const meses = entradaHaMeses.get(a.id) ?? 0;
+  a.criadoEm = `${somarMeses(competenciaAtual(), -meses)}-02T12:00:00.000Z`;
+}
+
 export function criarMensalidade(aluno: Aluno, competencia: string, pagoEm: string | null): Mensalidade {
   const plano = planos.find((p) => p.id === aluno.planoId);
   return {
@@ -68,18 +123,34 @@ function gerarMensalidadesIniciais(): Mensalidade[] {
   const atual = competenciaAtual();
   const anterior = somarMeses(atual, -1);
   const hoje = hojeIso();
+  const sorteio = aleatorio(99);
   // Alguns alunos ficam devendo, pra o protótipo mostrar todos os status.
-  const devendoMesPassado = new Set(['aluno-3']);
-  const naoPagaramEsteMes = new Set(['aluno-1', 'aluno-3', 'aluno-6', 'aluno-7', 'aluno-9']);
+  const devendoMesPassado = new Set(['aluno-3', 'aluno-17']);
+  const naoPagaramEsteMes = new Set(['aluno-1', 'aluno-3', 'aluno-6', 'aluno-7', 'aluno-9', 'aluno-15', 'aluno-21']);
+  const dia = (a: Aluno) => String(a.diaVencimento).padStart(2, '0');
 
   return alunos
-    .filter((a) => a.situacao === 'ativo')
+    .filter((a) => a.situacao !== 'pendente')
     .flatMap((a) => {
-      const passada = criarMensalidade(a, anterior, devendoMesPassado.has(a.id) ? null : `${anterior}-05`);
-      const venceu = `${atual}-${String(a.diaVencimento).padStart(2, '0')}` <= hoje;
-      const pagou = !naoPagaramEsteMes.has(a.id) && venceu;
-      const atualM = criarMensalidade(a, atual, pagou ? `${atual}-${String(a.diaVencimento).padStart(2, '0')}` : null);
-      return [passada, atualM];
+      const entrada = entradaHaMeses.get(a.id) ?? 0;
+      const saida = saidaHaMeses.get(a.id);
+      const lista: Mensalidade[] = [];
+      for (let mesesAtras = Math.min(entrada, 6); mesesAtras >= 0; mesesAtras--) {
+        if (saida !== undefined && mesesAtras <= saida) break;
+        const comp = somarMeses(atual, -mesesAtras);
+        let pagoEm: string | null;
+        if (comp === atual) {
+          const venceu = `${atual}-${dia(a)}` <= hoje;
+          pagoEm = !naoPagaramEsteMes.has(a.id) && venceu ? `${atual}-${dia(a)}` : null;
+        } else if (comp === anterior) {
+          pagoEm = devendoMesPassado.has(a.id) ? null : `${anterior}-${dia(a)}`;
+        } else {
+          // Meses antigos: quase todo mundo pagou, um ou outro ficou pra trás.
+          pagoEm = sorteio() < 0.04 ? null : `${comp}-${dia(a)}`;
+        }
+        lista.push(criarMensalidade(a, comp, pagoEm));
+      }
+      return lista;
     });
 }
 
@@ -117,17 +188,6 @@ const aulas: Aula[] = grade.flatMap(([dias, inicio, fim]) =>
 // PRÉVIA DA FASE 2: graduação, check-ins e avisos
 // ---------------------------------------------------------------------------
 
-/** Gerador de números "aleatórios" sempre iguais (mulberry32), pra o protótipo não mudar a cada abertura. */
-function aleatorio(semente: number) {
-  let s = semente;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Sequência de EXEMPLO. A real (cores, nomes, regras) vem do Kru. */
 const graduacoes: Graduacao[] = [
   { nome: 'Branco', cor: '#F5F5F5', treinosMinimos: 0 },
@@ -162,6 +222,22 @@ function gerarGraduacoes(): GraduacaoAluno[] {
 /** Quem "sumiu" (sem treinar há 2+ semanas), pra prévia do painel de frequência. */
 const SUMIDOS = new Set(['aluno-2', 'aluno-8']);
 
+/** Peso de cada horário: noite enche, meio da manhã e meio da tarde ficam mais vazios (EXEMPLO). */
+const POPULARIDADE: Record<string, number> = {
+  '06:00': 3, '07:00': 4, '08:00': 1.5, '10:00': 1, '15:00': 1, '16:30': 2.5,
+  '18:00': 5, '19:00': 7, '20:00': 6, '21:00': 3,
+};
+
+function sortearAula(aulasDoDia: Aula[], r: number): Aula {
+  const pesos = aulasDoDia.map((a) => POPULARIDADE[a.inicio] ?? 2);
+  let alvo = r * pesos.reduce((t, p) => t + p, 0);
+  for (let i = 0; i < aulasDoDia.length; i++) {
+    alvo -= pesos[i];
+    if (alvo <= 0) return aulasDoDia[i];
+  }
+  return aulasDoDia[aulasDoDia.length - 1];
+}
+
 function gerarCheckins(): Checkin[] {
   const sorteio = aleatorio(7);
   const hoje = hojeIso();
@@ -176,8 +252,10 @@ function gerarCheckins(): Checkin[] {
       if (SUMIDOS.has(aluno.id) && diasAtras < 16) continue;
       // Ana treina há 2 meses e nunca foi num sábado: deixa conquistas bloqueadas pra prévia mostrar.
       if (aluno.id === 'aluno-1' && (diasAtras > 60 || diaSemanaDe(data) === 6)) continue;
-      if (sorteio() > (assiduidade.get(aluno.id) ?? 0)) continue;
-      const aula = aulasDoDia[Math.floor(sorteio() * aulasDoDia.length)];
+      // Sábado tem uma aula só e vai menos gente.
+      const fatorDia = diaSemanaDe(data) === 6 ? 0.3 : 1;
+      if (sorteio() > (assiduidade.get(aluno.id) ?? 0) * fatorDia) continue;
+      const aula = sortearAula(aulasDoDia, sorteio());
       lista.push({ id: gerarId('checkin'), academiaId: ACADEMIA_ID, alunoId: aluno.id, data, aulaId: aula.id });
     }
   }

@@ -25,6 +25,15 @@ export type FrequenciaAluno = {
 };
 
 const DIAS_PRA_SUMIR = 10;
+const SEMANAS_LOTACAO = 8;
+
+export type Lotacao = {
+  dias: number[];
+  horarios: string[];
+  /** Média de alunos por aula, chave `${dia}-${inicio}`. Sem aula = ausente. */
+  media: Record<string, number>;
+  maximo: number;
+};
 
 function ultimoCheckin(alunoId: string): string | null {
   return db.checkins.filter((c) => c.alunoId === alunoId).reduce<string | null>((maior, c) => (!maior || c.data > maior ? c.data : maior), null);
@@ -68,6 +77,20 @@ export const frequenciaService = {
       .sort((a, b) => (b.diasSemTreinar ?? 999) - (a.diasSemTreinar ?? 999));
 
     return { ultimosDias, checkinsSemana, mediaPorDia, sumidos };
+  },
+
+  /** Média de check-ins por aula nas últimas 8 semanas. */
+  async lotacao(): Promise<Lotacao> {
+    await simularRede();
+    const desde = somarDias(hojeIso(), -SEMANAS_LOTACAO * 7);
+    const media: Record<string, number> = {};
+    for (const aula of db.aulas) {
+      const total = db.checkins.filter((c) => c.aulaId === aula.id && c.data >= desde).length;
+      media[`${aula.diaSemana}-${aula.inicio}`] = Math.round((total / SEMANAS_LOTACAO) * 10) / 10;
+    }
+    const dias = [...new Set(db.aulas.map((a) => a.diaSemana))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    const horarios = [...new Set(db.aulas.map((a) => a.inicio))].sort();
+    return { dias, horarios, media, maximo: Math.max(1, ...Object.values(media)) };
   },
 
   async doAluno(alunoId: string): Promise<FrequenciaAluno> {

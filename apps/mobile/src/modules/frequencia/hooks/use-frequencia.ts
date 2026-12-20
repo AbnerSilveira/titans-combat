@@ -6,6 +6,10 @@ export function useResumoFrequencia() {
   return useQuery({ queryKey: ['frequencia', 'resumo'], queryFn: frequenciaService.resumoKru });
 }
 
+export function useLotacao() {
+  return useQuery({ queryKey: ['frequencia', 'lotacao'], queryFn: frequenciaService.lotacao });
+}
+
 export function useFrequenciaAluno(alunoId: string) {
   return useQuery({ queryKey: ['frequencia', 'aluno', alunoId], queryFn: () => frequenciaService.doAluno(alunoId) });
 }
