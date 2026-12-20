@@ -22,7 +22,7 @@ export function Carteirinha({ aluno, plano, graduacao, emDia }: CarteirinhaProps
     <View style={[styles.cartao, { backgroundColor: theme.backgroundElement, borderColor: theme.primary }]}>
       <View style={[styles.faixaTopo, { backgroundColor: theme.primary }]} />
       <View style={styles.topo}>
-        <Logo tamanho={0.6} />
+        <Logo tamanho={52} comNome />
         <View style={[styles.status, { borderColor: emDia ? theme.success : theme.danger }]}>
           <ThemedText type="eyebrow" themeColor={emDia ? 'success' : 'danger'}>
             {emDia ? 'Em dia' : 'Pendente'}

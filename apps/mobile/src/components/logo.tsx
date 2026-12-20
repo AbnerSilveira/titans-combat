@@ -1,48 +1,53 @@
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FontesMarca } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+const LOGO = require('@/assets/images/logo-titans.png');
+
+type LogoProps = {
+  /** Diâmetro do selo redondo, em pontos. */
+  tamanho?: number;
+  /** Mostra "TITANS COMBAT" escrito ao lado do selo. */
+  comNome?: boolean;
+};
+
 /**
- * Marca em texto, PROVISÓRIA: troca pela logo oficial (assets/images/logo-titans.*) quando o arquivo chegar.
+ * Selo redondo da Titans. O arquivo atual tem só 150 px de origem (veio de uma imagem do Kru):
+ * fica bom em tamanho pequeno; pra ícone do app e splash precisamos do original em alta.
  */
-export function Logo({ tamanho = 1 }: { tamanho?: number }) {
+export function Logo({ tamanho = 40, comNome = false }: LogoProps) {
   const theme = useTheme();
   return (
-    <View accessibilityRole="header" accessibilityLabel="Titans Combat" style={styles.logo}>
-      <Text style={[styles.titans, { color: theme.text, fontSize: 40 * tamanho, lineHeight: 40 * tamanho }]}>
-        TITANS
-      </Text>
-      <View style={styles.linha}>
-        <View style={[styles.barra, { backgroundColor: theme.primary }]} />
-        <Text style={[styles.combat, { color: theme.primary, fontSize: 14 * tamanho }]}>COMBAT</Text>
-        <View style={[styles.barra, { backgroundColor: theme.primary }]} />
-      </View>
+    <View accessibilityRole="image" accessibilityLabel="Titans Combat" style={styles.linha}>
+      <Image source={LOGO} style={{ width: tamanho, height: tamanho }} contentFit="contain" />
+      {comNome && (
+        <View>
+          <Text style={[styles.titans, { color: theme.text }]}>TITANS</Text>
+          <Text style={[styles.combat, { color: theme.primary }]}>COMBAT</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: {
-    alignSelf: 'flex-start',
-    alignItems: 'center',
-  },
-  titans: {
-    fontFamily: FontesMarca.extra,
-    letterSpacing: 2,
-  },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    alignSelf: 'stretch',
+    gap: 8,
   },
-  barra: {
-    flex: 1,
-    height: 2,
+  titans: {
+    fontFamily: FontesMarca.extra,
+    fontSize: 20,
+    lineHeight: 20,
+    letterSpacing: 2,
   },
   combat: {
     fontFamily: FontesMarca.bold,
+    fontSize: 12,
+    lineHeight: 14,
     letterSpacing: 4,
   },
 });

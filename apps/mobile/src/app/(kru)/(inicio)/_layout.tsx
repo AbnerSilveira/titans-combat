@@ -6,7 +6,7 @@ import { opcoesStack } from '@/constants/navegacao';
 export default function InicioLayout() {
   return (
     <Stack screenOptions={opcoesStack}>
-      <Stack.Screen name="index" options={{ title: 'Início', headerTitle: () => <Logo tamanho={0.55} /> }} />
+      <Stack.Screen name="index" options={{ title: 'Início', headerTitle: () => <Logo tamanho={34} comNome /> }} />
     </Stack>
   );
 }
